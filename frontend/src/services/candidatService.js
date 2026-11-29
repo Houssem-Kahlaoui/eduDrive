@@ -7,7 +7,6 @@ export const candidatService = {
     return res.data;
   },
 
-  // ✅ Choisir / souscrire à un forfait
   choisirForfait: async (id, forfaitId) => {
     const res = await api.put(`/candidats/${id}/forfait`, { forfaitId });
     return res.data;

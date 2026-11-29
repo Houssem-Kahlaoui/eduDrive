@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { getStatusClass } from '../../utils/status'; // ✅ Import utilitaire
+import { getStatusClass } from '../../utils/status'; 
 
 const MOIS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
 const JOURS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];

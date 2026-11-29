@@ -62,18 +62,20 @@ public class CandidatController {
 
     public CandidatResponse update(Long id, CandidatRequest req) {
         Candidat c = service.getCandidatById(id);
-        
-        c.setNom(req.nom);
-        c.setPrenom(req.prenom);
-        c.setEmail(req.email);
-        c.setTelephone(req.telephone);
-        c.setDateNaissance(req.dateNaissance);
-        c.setAdresse(req.adresse);
-        c.setTypePermis(req.typePermis);
-        c.setActif(req.actif);
 
+        // ✅ Mise à jour partielle : chaque champ n'est écrasé que s'il est fourni
+        if (req.nom != null) c.setNom(req.nom);
+        if (req.prenom != null) c.setPrenom(req.prenom);
+        if (req.email != null) c.setEmail(req.email);
+        if (req.telephone != null) c.setTelephone(req.telephone);
+
+        // ✅ Conserve les valeurs existantes en base si absentes de la modale
+        if (req.dateNaissance != null) c.setDateNaissance(req.dateNaissance);
+        if (req.adresse != null) c.setAdresse(req.adresse);
+        if (req.typePermis != null) c.setTypePermis(req.typePermis);
+
+        // ✅ Changement de statut avec garde-fou sur les examens en attente
         if (req.statutFormation != null) {
-            // ✅ Empêcher l'annulation d'un PRET_EXAMEN si un examen est déjà programmé (EN_ATTENTE)
             if ("PRET_EXAMEN".equals(c.getStatutFormation()) && "EN_COURS".equals(req.statutFormation)) {
                 boolean examenEnAttente = examenDAO.findByCandidatId(id).stream()
                         .anyMatch(ex -> "EN_ATTENTE".equals(ex.getResultat()));
@@ -88,13 +90,13 @@ public class CandidatController {
             c.setMotDePasse(req.password);
         }
 
-        Long forfaitCibleId = req.forfaitId != null ? req.forfaitId : null;
-        if (forfaitCibleId != null) {
-            Forfait f = forfaitDAO.findById(forfaitCibleId);
+        // ✅ Gestion du forfait : ne rien faire si absent, sinon vérifier la compatibilité
+        if (req.forfaitId != null) {
+            Forfait f = forfaitDAO.findById(req.forfaitId);
             if (f != null) {
-                validerCompatibiliteForfaitPermis(req.typePermis, f); // ✅
-                if (!forfaitCibleId.equals(c.getForfaitId())) {
-                    c.setForfaitId(forfaitCibleId);
+                validerCompatibiliteForfaitPermis(c.getTypePermis(), f); // ✅
+                if (!req.forfaitId.equals(c.getForfaitId())) {
+                    c.setForfaitId(req.forfaitId);
                     c.setHeuresCodeRestantes(f.getHeuresCode());
                     c.setHeuresConduiteRestantes(f.getHeuresConduite());
                     c.setDateSouscription(LocalDate.now());
@@ -151,7 +153,6 @@ public class CandidatController {
         r.heuresCodeRestantes = c.getHeuresCodeRestantes();
         r.heuresConduiteRestantes = c.getHeuresConduiteRestantes();
         r.dossierComplet = c.isDossierComplet();
-        // ✅ Nouveaux champs exposés au frontend
         r.typePermis = c.getTypePermis();
         r.codeObtenu = c.isCodeObtenu();
         r.circulationObtenue = c.isCirculationObtenue();

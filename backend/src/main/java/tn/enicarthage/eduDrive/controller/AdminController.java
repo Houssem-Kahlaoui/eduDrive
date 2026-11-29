@@ -21,7 +21,6 @@ public class AdminController {
         return AdminResponse.from(service.getById(id));
     }
 
-    // ✅ La méthode update est de retour pour le profil
     public AdminResponse update(Long id, AdminRequest req) {
         Admin a = service.getById(id);
         

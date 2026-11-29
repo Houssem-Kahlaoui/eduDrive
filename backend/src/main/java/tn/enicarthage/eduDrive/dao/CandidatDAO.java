@@ -48,7 +48,6 @@ public class CandidatDAO {
                 stmtCandidat.setInt(10, candidat.getHeuresCodeRestantes());
                 stmtCandidat.setInt(11, candidat.getHeuresConduiteRestantes());
                 stmtCandidat.setBoolean(12, candidat.isDossierComplet());
-                // ✅ Valeurs par défaut false à la création
                 stmtCandidat.setBoolean(13, false); // code_obtenu
                 stmtCandidat.setBoolean(14, false); // circulation_obtenue
                 stmtCandidat.setBoolean(15, false); // manoeuvres_obtenues
@@ -130,7 +129,6 @@ public class CandidatDAO {
                 stmtCandidat.setInt(9, candidat.getHeuresCodeRestantes());
                 stmtCandidat.setInt(10, candidat.getHeuresConduiteRestantes());
                 stmtCandidat.setBoolean(11, candidat.isDossierComplet());
-                // ✅ Indicateurs de réussite aux examens
                 stmtCandidat.setBoolean(12, candidat.isCodeObtenu());
                 stmtCandidat.setBoolean(13, candidat.isCirculationObtenue());
                 stmtCandidat.setBoolean(14, candidat.isManoeuvresObtenues());
@@ -163,8 +161,6 @@ public class CandidatDAO {
         } catch (SQLException e) { e.printStackTrace(); }
     }
 
-    // ✅ Ajuste en masse le solde d'heures des candidats liés à un forfait modifié.
-    //    GREATEST(0, ...) évite tout solde négatif ; deltaCode/deltaConduite peuvent être négatifs.
     public void ajusterHeuresParForfait(Long forfaitId, int deltaCode, int deltaConduite) {
         String sql = "UPDATE candidat " +
                      "SET heures_code_restantes = GREATEST(0, heures_code_restantes + ?), " +
@@ -206,7 +202,6 @@ public class CandidatDAO {
         c.setHeuresCodeRestantes(rs.getInt("heures_code_restantes"));
         c.setHeuresConduiteRestantes(rs.getInt("heures_conduite_restantes"));
         c.setDossierComplet(rs.getBoolean("dossier_complet"));
-        // ✅ Indicateurs de réussite aux examens
         c.setCodeObtenu(rs.getBoolean("code_obtenu"));
         c.setCirculationObtenue(rs.getBoolean("circulation_obtenue"));
         c.setManoeuvresObtenues(rs.getBoolean("manoeuvres_obtenues"));

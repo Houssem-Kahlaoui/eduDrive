@@ -31,9 +31,16 @@ export default function ProfileModal() {
   const onSubmit = async (data) => {
     try {
       if (user.role === 'MONITEUR') {
-        await utilisateurService.updateMoniteur(user.id, data);
+        await utilisateurService.updateMoniteur(user.id, {
+          ...data,
+          actif: user.actif ?? true,
+        });
       } else if (user.role === 'CANDIDAT') {
-        await utilisateurService.updateCandidat(user.id, data);
+        await utilisateurService.updateCandidat(user.id, {
+          ...user,
+          ...data,
+          actif: user.actif ?? true,
+        });
       } else {
         await utilisateurService.updateAdmin(user.id, data);
       }

@@ -15,7 +15,6 @@ public class Candidat extends Utilisateur {
     private int heuresCodeRestantes;
     private int heuresConduiteRestantes;
     private boolean dossierComplet;
-    // ✅ Nouveaux indicateurs de réussite aux examens
     private boolean codeObtenu;
     private boolean circulationObtenue;
     private boolean manoeuvresObtenues;
@@ -77,7 +76,6 @@ public class Candidat extends Utilisateur {
     public boolean isDossierComplet() { return dossierComplet; }
     public void setDossierComplet(boolean dossierComplet) { this.dossierComplet = dossierComplet; }
 
-    // ✅ Getters / Setters des indicateurs de réussite aux examens
     public boolean isCodeObtenu() { return codeObtenu; }
     public void setCodeObtenu(boolean codeObtenu) { this.codeObtenu = codeObtenu; }
 

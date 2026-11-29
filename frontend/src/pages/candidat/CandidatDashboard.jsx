@@ -117,7 +117,6 @@ export default function CandidatDashboard() {
 
   return (
     <div>
-      {/* En-tête */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
         <div>
           <h2 style={{ margin: 0 }}>Mon suivi de formation</h2>
@@ -130,7 +129,6 @@ export default function CandidatDashboard() {
         </Button>
       </div>
 
-      {/* KPI Cards */}
       <div className="kp">
         <div className="card">
           <b>{codeRestant} h <span style={{ fontSize: '14px', fontWeight: 500 }}>/ {totalCode} h</span></b>
@@ -155,10 +153,8 @@ export default function CandidatDashboard() {
         </div>
       </div>
 
-      {/* Grille 2 colonnes : Progression des heures + Feuille de route Examens */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px', marginTop: '20px' }}>
         
-        {/* Carte 1 : Progression du forfait */}
         <div className="card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
             <h3 style={{ margin: 0 }}>Forfait : {profil.forfaitNom || 'Aucun'}</h3>
@@ -173,7 +169,6 @@ export default function CandidatDashboard() {
             </p>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-              {/* Barre Code */}
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', marginBottom: '6px' }}>
                   <span><strong>Code de la route</strong> ({codeEffectue}h effectuées / {totalCode}h)</span>
@@ -187,7 +182,6 @@ export default function CandidatDashboard() {
                 </div>
               </div>
 
-              {/* Barre Conduite (affichée uniquement si le forfait en comporte) */}
               {aConduite && (
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', marginBottom: '6px' }}>
@@ -205,7 +199,6 @@ export default function CandidatDashboard() {
             </div>
           )}
 
-          {/* Encart Prochaine séance */}
           <div style={{ marginTop: '22px', paddingTop: '16px', borderTop: '1px solid var(--bd)' }}>
             <span style={{ fontSize: '12px', color: 'var(--mut)', display: 'block', marginBottom: '6px' }}>
               PROCHAINE SÉANCE PLANIFIÉE
@@ -226,7 +219,6 @@ export default function CandidatDashboard() {
           </div>
         </div>
 
-        {/* Carte 2 : Étapes du permis */}
         <div className="card">
           <h3 style={{ marginBottom: '16px' }}>Étapes vers le permis</h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -268,7 +260,6 @@ export default function CandidatDashboard() {
 
       </div>
 
-      {/* Modale de sélection de forfait */}
       <Modal
         isOpen={isForfaitModalOpen}
         onClose={() => setIsForfaitModalOpen(false)}

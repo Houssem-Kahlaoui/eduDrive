@@ -73,7 +73,6 @@ public class ExamenDAO {
         } catch (SQLException ex) { ex.printStackTrace(); }
     }
 
-    // --- NOUVELLES MÉTHODES POUR LE SERVICE ---
     public int countByCandidatAndType(Long candidatId, String type) {
         String sql = "SELECT COUNT(*) FROM examen WHERE candidat_id = ? AND type = ?";
         try (Connection conn = DatabaseConnection.getConnection();

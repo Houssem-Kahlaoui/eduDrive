@@ -5,7 +5,6 @@ import ProtectedRoute from './components/ProtectedRoute';
 import HomePage from './pages/public/HomePage';
 import LoginPage from './pages/public/LoginPage';
 
-
 // Admin
 import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminUtilisateurs from './pages/admin/AdminUtilisateurs'; 
@@ -14,19 +13,14 @@ import AdminForfaits from './pages/admin/AdminForfaits';
 import AdminExamens from './pages/admin/AdminExamens';
 import AdminSeances from './pages/admin/AdminSeances';
 
-
-
-
 // Moniteur (temp)
 import MoniteurDashboard from './pages/moniteur/MoniteurDashboard';
 import MoniteurCandidats from './pages/moniteur/MoniteurCandidats';
-
 
 // Candidat (temp)
 import CandidatDashboard from './pages/candidat/CandidatDashboard';
 import CandidatExamens from './pages/candidat/CandidatExamens';
 import CandidatSeances from './pages/candidat/CandidatSeances';
-
 
 
 function App() {

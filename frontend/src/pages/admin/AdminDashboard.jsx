@@ -40,7 +40,6 @@ export default function AdminDashboard() {
     return <div style={{ textAlign: 'center', padding: '50px' }}>Chargement des données...</div>;
   }
 
-  // --- 1. KPI OPÉRATIONNELS ---
   const nbCandidats = candidats.length;
   const candidatsAvecForfait = candidats.filter((c) => !!c.forfaitId).length;
   const candidatsSansForfait = nbCandidats - candidatsAvecForfait;
@@ -49,7 +48,6 @@ export default function AdminDashboard() {
   const nbVehiculesDispo = vehicules.filter((v) => v.etat === 'DISPONIBLE').length;
   const nbPretsExamen = candidats.filter((c) => c.statutFormation === 'PRET_EXAMEN').length;
 
-  // --- 2. KPI FINANCIERS (Revenus issus des forfaits souscrits) ---
   const chiffreAffairesTotal = candidats.reduce((acc, c) => {
     if (!c.forfaitId) return acc;
     const forfait = forfaits.find((f) => Number(f.id) === Number(c.forfaitId));
@@ -65,7 +63,6 @@ export default function AdminDashboard() {
     return { ...f, inscrits, revenu, pct };
   });
 
-  // --- 3. KPI EXAMENS & RÉUSSITE ---
   const examensPasses = examens.filter((e) => e.resultat === 'REUSSI' || e.resultat === 'ECHOUE');
   const examensReussis = examens.filter((e) => e.resultat === 'REUSSI').length;
   const tauxReussite = examensPasses.length > 0 ? Math.round((examensReussis / examensPasses.length) * 100) : null;
@@ -74,8 +71,6 @@ export default function AdminDashboard() {
     .filter((e) => e.resultat === 'EN_ATTENTE')
     .sort((a, b) => `${a.dateExamen}T${a.heure || '00:00'}`.localeCompare(`${b.dateExamen}T${b.heure || '00:00'}`))
     .slice(0, 4);
-
-  // --- 4. PROCHAINES SÉANCES (uniquement PLANIFIEE ou CONFIRMEE) ---
   const getNomCandidat = (id) => {
     const c = candidats.find((cand) => Number(cand.id) === Number(id));
     return c ? `${c.prenom} ${c.nom}` : 'Inconnu';
@@ -95,7 +90,6 @@ export default function AdminDashboard() {
     <div>
       <h2 style={{ marginBottom: '20px', fontSize: '22px' }}>Tableau de bord</h2>
 
-      {/* Ligne 1 : KPI Opérationnels (Candidats + Sans forfait côte à côte) */}
       <div className="kp">
         <div className="card">
           <b>{nbCandidats}</b>
@@ -125,7 +119,6 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* Ligne 2 : KPI Financiers & Réussite */}
       <div className="kp">
         <div className="card" style={{ borderLeft: '4px solid var(--ok)' }}>
           <b style={{ color: 'var(--ok)' }}>{chiffreAffairesTotal.toLocaleString('fr-TN')} DT</b>
@@ -143,10 +136,8 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* Ligne 3 : Répartition Financière & Examens à venir */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px', marginTop: '20px' }}>
         
-        {/* Bloc financier : Répartition par forfait */}
         <div className="card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
             <h3 style={{ margin: 0 }}>Revenus par forfait</h3>
@@ -174,7 +165,6 @@ export default function AdminDashboard() {
           )}
         </div>
 
-        {/* Bloc Examens à venir */}
         <div className="card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
             <h3 style={{ margin: 0 }}>Prochains examens ({examensAVenir.length})</h3>
@@ -213,7 +203,6 @@ export default function AdminDashboard() {
 
       </div>
 
-      {/* Ligne 4 : Prochaines séances actives */}
       <div className="card" style={{ marginTop: '20px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
           <h3 style={{ margin: 0 }}>Prochaines séances à venir</h3>

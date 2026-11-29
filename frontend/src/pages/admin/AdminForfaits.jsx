@@ -135,7 +135,6 @@ export default function AdminForfaits() {
         </table>
       </div>
 
-      {/* MODALE D'AJOUT / MODIFICATION */}
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
@@ -193,7 +192,6 @@ export default function AdminForfaits() {
         </form>
       </Modal>
 
-      {/* ✅ MODALE DE CONFIRMATION */}
       <ConfirmationModal
         isOpen={isConfirmOpen}
         onClose={() => setIsConfirmOpen(false)}
