@@ -26,6 +26,11 @@ export const moniteurService = {
     return res.data;
   },
 
+  getCandidatExamens: async (candidatId) => {
+    const res = await api.get(`/admin/candidats/${candidatId}/examens`);
+    return res.data;
+  },
+
   declarerPret: async (candidatId, candidatData) => {
     const res = await api.put(`/admin/candidats/${candidatId}`, candidatData);
     return res.data;

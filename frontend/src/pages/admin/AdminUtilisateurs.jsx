@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
-import { toast } from 'sonner'; // ✅ Import de Sonner
+import { toast } from 'sonner';
 import { utilisateurService } from '../../services/utilisateurService';
 import { forfaitService } from '../../services/forfaitService';
 import Badge from '../../components/ui/Badge';
@@ -10,11 +10,10 @@ import Button from '../../components/ui/Button';
 import ConfirmationModal from '../../components/ui/ConfirmationModal';
 
 export default function AdminUtilisateurs() {
-  const [activeTab, setActiveTab] = useState('CANDIDATS'); // 'CANDIDATS' ou 'MONITEURS'
+  const [activeTab, setActiveTab] = useState('CANDIDATS');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
 
-  // ✅ Nouveaux états pour la modale de confirmation
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [userToDelete, setUserToDelete] = useState(null);
 
@@ -26,15 +25,37 @@ export default function AdminUtilisateurs() {
   
   // --- FORMULAIRE ---
   const { register, handleSubmit, reset, setValue, watch } = useForm({
-    defaultValues: { actif: true }
+    defaultValues: { actif: true, typePermis: 'B' }
   });
 
   const isActif = watch('actif');
+  // ✅ Surveillance du type de permis pour filtrer les forfaits incompatibles
+  const selectedTypePermis = watch('typePermis', 'B');
+
+  // ✅ Réinitialise le forfait si l'admin bascule sur A1 alors qu'un forfait incompatible était sélectionné
+  useEffect(() => {
+    if (selectedTypePermis !== 'A1') return;
+    const currentForfaitId = watch('forfaitId');
+    if (!currentForfaitId) return;
+    const f = forfaits.find((x) => String(x.id) === String(currentForfaitId));
+    if (f && (f.heuresConduite > 0 || f.typeForfait !== 'CODE_SEUL')) {
+      setValue('forfaitId', '');
+      toast.info('Forfait réinitialisé : incompatible avec le permis A1.');
+    }
+  }, [selectedTypePermis, forfaits, setValue, watch]);
 
   const saveMutation = useMutation({
     mutationFn: (data) => {
       data.actif = data.actif === true || data.actif === 'true';
       if (data.forfaitId === '') delete data.forfaitId;
+
+      // ✅ Vérification rapide côté client : forfait incompatible avec permis A1
+      if (activeTab === 'CANDIDATS' && data.typePermis === 'A1' && data.forfaitId) {
+        const f = forfaits.find((x) => String(x.id) === String(data.forfaitId));
+        if (f && (f.heuresConduite > 0 || f.typeForfait !== 'CODE_SEUL')) {
+          throw new Error("Un candidat au permis A1 ne peut souscrire qu'à un forfait CODE_SEUL (sans conduite).");
+        }
+      }
 
       if (editingUser) {
         if (activeTab === 'CANDIDATS') return utilisateurService.updateCandidat(editingUser.id, data);
@@ -49,7 +70,6 @@ export default function AdminUtilisateurs() {
       setIsModalOpen(false);
       reset();
       
-      // ✅ Remplacement des alertes par des toasts
       if (editingUser) {
         toast.success('Modification réussie !');
       } else {
@@ -59,7 +79,7 @@ export default function AdminUtilisateurs() {
       setEditingUser(null);
     },
     onError: (error) => {
-      toast.error(error.response?.data?.erreur || "Erreur"); // ✅ Toast erreur
+      toast.error(error.response?.data?.erreur || error.message || "Erreur");
     }
   });
 
@@ -71,10 +91,10 @@ export default function AdminUtilisateurs() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [activeTab.toLowerCase()] });
       setIsConfirmOpen(false); 
-      toast.success('Suppression réussie !'); // ✅ Toast succès
+      toast.success('Suppression réussie !');
     },
     onError: (error) => {
-      toast.error(error.response?.data?.erreur || "Erreur lors de la suppression"); // ✅ Toast erreur
+      toast.error(error.response?.data?.erreur || "Erreur lors de la suppression");
     }
   });
 
@@ -106,7 +126,6 @@ export default function AdminUtilisateurs() {
     setIsModalOpen(true);
   };
 
-  // ✅ Fonction modifiée pour ouvrir la modale de confirmation
   const handleDelete = (id) => {
     setUserToDelete(id);
     setIsConfirmOpen(true);
@@ -272,9 +291,14 @@ export default function AdminUtilisateurs() {
                   <label>Forfait (optionnel)</label>
                   <select {...register('forfaitId')}>
                     <option value="">— Aucun —</option>
-                    {forfaits.map(f => (
-                      <option key={f.id} value={f.id}>{f.nom}</option>
-                    ))}
+                    {forfaits.map(f => {
+                      const incompatibleA1 = selectedTypePermis === 'A1' && (f.heuresConduite > 0 || f.typeForfait !== 'CODE_SEUL');
+                      return (
+                        <option key={f.id} value={f.id} disabled={incompatibleA1}>
+                          {f.nom} {incompatibleA1 ? '(Non disponible pour permis A1)' : ''}
+                        </option>
+                      );
+                    })}
                   </select>
                 </div>
               </div>
@@ -309,7 +333,6 @@ export default function AdminUtilisateurs() {
         </form>
       </Modal>
 
-      {/* ✅ MODALE DE CONFIRMATION */}
       <ConfirmationModal
         isOpen={isConfirmOpen}
         onClose={() => setIsConfirmOpen(false)}

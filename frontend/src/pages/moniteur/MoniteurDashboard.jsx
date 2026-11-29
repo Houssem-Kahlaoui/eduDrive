@@ -61,8 +61,8 @@ export default function MoniteurDashboard() {
   });
 
   const handleRefuser = () => {
-    const motif = window.prompt("Motif du refus :");
-    if (motif) refuserMutation.mutate({ id: selectedSeance.id, motif });
+    if (!selectedSeance) return;
+    refuserMutation.mutate({ id: selectedSeance.id, motif: 'Annulée' });
   };
 
   const getNomCandidat = (id) => {

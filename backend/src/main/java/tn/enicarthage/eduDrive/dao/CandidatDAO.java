@@ -11,7 +11,7 @@ public class CandidatDAO {
 
     public void create(Candidat candidat) {
         String sqlUser = "INSERT INTO utilisateur(nom, prenom, email, mot_de_passe, telephone, role, actif) VALUES (?, ?, ?, ?, ?, 'CANDIDAT', ?)";
-        String sqlCandidat = "INSERT INTO candidat(id, forfait_id, date_naissance, adresse, type_permis, date_inscription, statut_formation, date_validite_code, date_souscription, heures_code_restantes, heures_conduite_restantes, dossier_complet) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        String sqlCandidat = "INSERT INTO candidat(id, forfait_id, date_naissance, adresse, type_permis, date_inscription, statut_formation, date_validite_code, date_souscription, heures_code_restantes, heures_conduite_restantes, dossier_complet, code_obtenu, circulation_obtenue, manoeuvres_obtenues) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
         Connection conn = null;
         try {
@@ -48,6 +48,9 @@ public class CandidatDAO {
                 stmtCandidat.setInt(10, candidat.getHeuresCodeRestantes());
                 stmtCandidat.setInt(11, candidat.getHeuresConduiteRestantes());
                 stmtCandidat.setBoolean(12, candidat.isDossierComplet());
+                stmtCandidat.setBoolean(13, false); // code_obtenu
+                stmtCandidat.setBoolean(14, false); // circulation_obtenue
+                stmtCandidat.setBoolean(15, false); // manoeuvres_obtenues
 
                 stmtCandidat.executeUpdate();
             }
@@ -94,7 +97,7 @@ public class CandidatDAO {
 
     public void update(Candidat candidat) {
         String sqlUser = "UPDATE utilisateur SET nom=?, prenom=?, email=?, mot_de_passe=?, telephone=?, actif=? WHERE id=?";
-        String sqlCandidat = "UPDATE candidat SET forfait_id=?, date_naissance=?, adresse=?, type_permis=?, date_inscription=?, statut_formation=?, date_validite_code=?, date_souscription=?, heures_code_restantes=?, heures_conduite_restantes=?, dossier_complet=? WHERE id=?";
+        String sqlCandidat = "UPDATE candidat SET forfait_id=?, date_naissance=?, adresse=?, type_permis=?, date_inscription=?, statut_formation=?, date_validite_code=?, date_souscription=?, heures_code_restantes=?, heures_conduite_restantes=?, dossier_complet=?, code_obtenu=?, circulation_obtenue=?, manoeuvres_obtenues=? WHERE id=?";
 
         Connection conn = null;
         try {
@@ -126,7 +129,10 @@ public class CandidatDAO {
                 stmtCandidat.setInt(9, candidat.getHeuresCodeRestantes());
                 stmtCandidat.setInt(10, candidat.getHeuresConduiteRestantes());
                 stmtCandidat.setBoolean(11, candidat.isDossierComplet());
-                stmtCandidat.setLong(12, candidat.getId());
+                stmtCandidat.setBoolean(12, candidat.isCodeObtenu());
+                stmtCandidat.setBoolean(13, candidat.isCirculationObtenue());
+                stmtCandidat.setBoolean(14, candidat.isManoeuvresObtenues());
+                stmtCandidat.setLong(15, candidat.getId());
                 stmtCandidat.executeUpdate();
             }
 
@@ -155,6 +161,23 @@ public class CandidatDAO {
         } catch (SQLException e) { e.printStackTrace(); }
     }
 
+    public void ajusterHeuresParForfait(Long forfaitId, int deltaCode, int deltaConduite) {
+        String sql = "UPDATE candidat " +
+                     "SET heures_code_restantes = GREATEST(0, heures_code_restantes + ?), " +
+                     "    heures_conduite_restantes = GREATEST(0, heures_conduite_restantes + ?) " +
+                     "WHERE forfait_id = ?";
+
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, deltaCode);
+            stmt.setInt(2, deltaConduite);
+            stmt.setLong(3, forfaitId);
+            stmt.executeUpdate();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
     private Candidat mapResultSetToCandidat(ResultSet rs) throws SQLException {
         Candidat c = new Candidat();
         c.setId(rs.getLong("id"));
@@ -179,6 +202,9 @@ public class CandidatDAO {
         c.setHeuresCodeRestantes(rs.getInt("heures_code_restantes"));
         c.setHeuresConduiteRestantes(rs.getInt("heures_conduite_restantes"));
         c.setDossierComplet(rs.getBoolean("dossier_complet"));
+        c.setCodeObtenu(rs.getBoolean("code_obtenu"));
+        c.setCirculationObtenue(rs.getBoolean("circulation_obtenue"));
+        c.setManoeuvresObtenues(rs.getBoolean("manoeuvres_obtenues"));
 
         return c;
     }

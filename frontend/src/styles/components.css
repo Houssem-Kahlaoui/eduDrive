@@ -37,6 +37,7 @@
 }
 
 /* ---- BADGES (statuts) ---- */
+/* ---- BADGES (statuts) ---- */
 .bd {
   display: inline-block;
   padding: 3px 10px;
@@ -49,6 +50,7 @@
 .bd.ok { background: #1f9d6322; color: var(--ok); }
 .bd.ko { background: #d6334a22; color: var(--ko); }
 .bd.wa { background: #d98a1422; color: var(--wa); }
+.bd.done { background: #7c3aed22; color: #7c3aed; } /* ✅ Violet pour TERMINEE */
 
 /* ---- TABLEAUX ---- */
 .tw { overflow-x: auto; }

@@ -7,6 +7,11 @@ export const candidatService = {
     return res.data;
   },
 
+  choisirForfait: async (id, forfaitId) => {
+    const res = await api.put(`/candidats/${id}/forfait`, { forfaitId });
+    return res.data;
+  },
+
   // Récupérer les séances du candidat
   getMesSeances: async (id) => {
     const res = await api.get(`/admin/candidats/${id}/seances`);

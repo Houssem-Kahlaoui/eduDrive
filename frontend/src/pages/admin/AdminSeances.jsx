@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
-import { toast } from 'sonner'; // ✅ Import de Sonner
+import { toast } from 'sonner';
 import { seanceService } from '../../services/seanceService';
 import { utilisateurService } from '../../services/utilisateurService';
 import { vehiculeService } from '../../services/vehiculeService';
@@ -15,7 +15,6 @@ export default function AdminSeances() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingSeance, setEditingSeance] = useState(null);
   
-  // ✅ États pour la confirmation
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [seanceToDelete, setSeanceToDelete] = useState(null);
 
@@ -30,8 +29,58 @@ export default function AdminSeances() {
   
   const typeSeance = watch('typeSeance', 'CONDUITE');
 
+  // ✅ Calcule les heures réellement disponibles (solde - séances PLANIFIEE/CONFIRMEE en attente)
+  const getCandidatDisponibilite = (candidat, type) => {
+    // ✅ Permis A1 : seules les séances de CODE sont autorisées
+    if (candidat.typePermis === 'A1' && type === 'CONDUITE') {
+      return { eligible: false, label: `${candidat.prenom} ${candidat.nom} (Permis A1 - Code uniquement)` };
+    }
+
+    if (!candidat.forfaitId) {
+      return { eligible: false, label: `${candidat.prenom} ${candidat.nom} (Aucun forfait)` };
+    }
+
+    const seancesEnCours = seances.filter(
+      (s) =>
+        Number(s.candidatId) === Number(candidat.id) &&
+        s.typeSeance === type &&
+        (s.statut === 'PLANIFIEE' || s.statut === 'CONFIRMEE') &&
+        (!editingSeance || Number(s.id) !== Number(editingSeance.id))
+    ).length;
+
+    const soldeBrut = type === 'CODE' ? candidat.heuresCodeRestantes : candidat.heuresConduiteRestantes;
+    const heuresDispo = Math.max(0, (soldeBrut || 0) - seancesEnCours);
+
+    if (heuresDispo <= 0) {
+      return {
+        eligible: false,
+        label: `${candidat.prenom} ${candidat.nom} (0h ${type.toLowerCase()} disponible)`
+      };
+    }
+
+    return {
+      eligible: true,
+      label: `${candidat.prenom} ${candidat.nom} (${heuresDispo}h ${type.toLowerCase()} dispo)`
+    };
+  };
+
   const saveMutation = useMutation({
     mutationFn: (data) => {
+      // ✅ Double validation frontend avant l'appel API
+      const candidatSelectionne = candidats.find((c) => Number(c.id) === Number(data.candidatId));
+      if (candidatSelectionne) {
+        const dispo = getCandidatDisponibilite(candidatSelectionne, data.typeSeance);
+        if (!dispo.eligible) {
+          throw new Error(
+            candidatSelectionne.typePermis === 'A1' && data.typeSeance === 'CONDUITE'
+              ? "Ce candidat est au permis A1 : seules les séances de code sont autorisées."
+              : !candidatSelectionne.forfaitId
+                ? "Ce candidat n'a pas encore de forfait actif."
+                : `Ce candidat n'a plus d'heures de ${data.typeSeance.toLowerCase()} disponibles.`
+          );
+        }
+      }
+
       if (data.typeSeance === 'CODE') data.vehiculeId = null;
       if (data.vehiculeId === '') data.vehiculeId = null;
 
@@ -40,10 +89,10 @@ export default function AdminSeances() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['seances'] });
+      queryClient.invalidateQueries({ queryKey: ['candidats'] });
       setIsModalOpen(false);
       reset();
       
-      // ✅ Remplacement des alertes par des toasts
       if (editingSeance) {
         toast.success('Séance modifiée avec succès !');
       } else {
@@ -53,7 +102,7 @@ export default function AdminSeances() {
       setEditingSeance(null);
     },
     onError: (error) => {
-      toast.error(error.response?.data?.erreur || "Erreur (Conflit d'horaire ?)"); // ✅ Toast erreur
+      toast.error(error.response?.data?.erreur || error.message || "Erreur lors de l'enregistrement");
     }
   });
 
@@ -63,10 +112,10 @@ export default function AdminSeances() {
       queryClient.invalidateQueries({ queryKey: ['seances'] });
       setIsModalOpen(false);       
       setIsConfirmOpen(false);     
-      toast.success('Séance supprimée avec succès !'); // ✅ Toast succès
+      toast.success('Séance supprimée avec succès !');
     },
     onError: (error) => {
-      toast.error(error.response?.data?.erreur || "Erreur lors de la suppression"); // ✅ Toast erreur
+      toast.error(error.response?.data?.erreur || "Erreur lors de la suppression");
     }
   });
 
@@ -98,7 +147,6 @@ export default function AdminSeances() {
     setIsModalOpen(true);
   };
 
-  // ✅ Fonction modifiée pour ouvrir la modale de confirmation
   const handleDelete = () => {
     setSeanceToDelete(editingSeance.id);
     setIsConfirmOpen(true);
@@ -155,8 +203,15 @@ export default function AdminSeances() {
           <div>
             <label>Candidat</label>
             <select {...register('candidatId', { required: 'Requis' })}>
-              <option value="">— Choisir —</option>
-              {candidats.map(c => <option key={c.id} value={c.id}>{c.prenom} {c.nom}</option>)}
+              <option value="">— Choisir un candidat éligible —</option>
+              {candidats.map((c) => {
+                const { eligible, label } = getCandidatDisponibilite(c, typeSeance);
+                return (
+                  <option key={c.id} value={c.id} disabled={!eligible}>
+                    {label}
+                  </option>
+                );
+              })}
             </select>
           </div>
 
@@ -201,7 +256,6 @@ export default function AdminSeances() {
         </form>
       </Modal>
 
-      {/* ✅ MODALE DE CONFIRMATION */}
       <ConfirmationModal
         isOpen={isConfirmOpen}
         onClose={() => setIsConfirmOpen(false)}

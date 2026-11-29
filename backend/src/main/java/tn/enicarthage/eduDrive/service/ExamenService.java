@@ -30,7 +30,6 @@ public class ExamenService {
 
     public List<Examen> getAll() { return examenDAO.findAll(); }
 
-    // NOUVEAU : Historique des examens d'un candidat
     public List<Examen> getByCandidat(Long id) { return examenDAO.findByCandidatId(id); }
 
     public Examen getById(Long id) {
@@ -45,33 +44,61 @@ public class ExamenService {
         if (!TYPES.contains(e.getType())) throw new ValidationException("Type d'examen invalide.");
         if (e.getDateExamen() == null) throw new ValidationException("La date d'examen est obligatoire.");
 
-        // ✅ 1. Vérifier que la date n'est pas dans le passé
         if (e.getDateExamen().isBefore(LocalDate.now())) {
             throw new ValidationException("Impossible de planifier un examen dans le passé.");
         }
 
-        // ✅ 2. Vérifier que le candidat existe et est prêt
         Candidat candidat = candidatDAO.findById(e.getCandidatId());
         if (candidat == null) {
             throw new ResourceNotFoundException("Candidat introuvable : " + e.getCandidatId());
         }
         if (!"PRET_EXAMEN".equals(candidat.getStatutFormation())) {
-            throw new ValidationException("Le candidat n'est pas encore déclaré prêt pour l'examen.");
+            throw new ValidationException("Le candidat n'est pas encore déclaré prêt pour l'examen par son moniteur.");
+        }
+
+        // ✅ Vérifier expiration éventuelle du code (15 mois)
+        boolean codeValide = candidat.isCodeObtenu()
+                && candidat.getDateValiditeCode() != null
+                && !e.getDateExamen().isAfter(candidat.getDateValiditeCode());
+
+        if ("CODE".equals(e.getType())) {
+            if (codeValide) {
+                throw new ValidationException("Ce candidat a déjà obtenu le Code (valide jusqu'au " + candidat.getDateValiditeCode() + ").");
+            }
+        } else if ("CIRCULATION".equals(e.getType())) {
+            if ("A1".equals(candidat.getTypePermis())) {
+                throw new ValidationException("Un candidat au permis A1 ne passe pas l'épreuve de circulation.");
+            }
+            if (!candidat.isCodeObtenu()) {
+                throw new ValidationException("Le candidat doit d'abord réussir l'examen du Code avant la Circulation.");
+            }
+            if (!codeValide) {
+                throw new ValidationException("La validité du Code (15 mois) a expiré. Le candidat doit repasser le Code.");
+            }
+            if (candidat.isCirculationObtenue()) {
+                throw new ValidationException("Ce candidat a déjà réussi l'épreuve de Circulation.");
+            }
+            int echecs = examenDAO.countByCandidatAndTypeAndResultat(e.getCandidatId(), "CIRCULATION", "ECHOUE");
+            if (echecs >= MAX_CIRCULATION) {
+                throw new ValidationException("Maximum " + MAX_CIRCULATION + " tentatives de circulation atteint. Le code doit être repassé.");
+            }
+        } else if ("MANOEUVRES".equals(e.getType())) {
+            if ("A1".equals(candidat.getTypePermis())) {
+                throw new ValidationException("Un candidat au permis A1 ne passe pas l'épreuve de manœuvres.");
+            }
+            if (!candidat.isCirculationObtenue()) {
+                throw new ValidationException("Le candidat doit d'abord réussir l'épreuve de Circulation avant les Manœuvres.");
+            }
+            if (candidat.isManoeuvresObtenues()) {
+                throw new ValidationException("Ce candidat a déjà réussi l'épreuve de Manœuvres.");
+            }
+            int echecs = examenDAO.countByCandidatAndTypeAndResultat(e.getCandidatId(), "MANOEUVRES", "ECHOUE");
+            if (echecs >= MAX_MANOEUVRE) {
+                throw new ValidationException("Maximum " + MAX_MANOEUVRE + " tentatives de manœuvres atteint. La circulation doit être repassée.");
+            }
         }
 
         int tentatives = examenDAO.countByCandidatAndType(e.getCandidatId(), e.getType());
-
-        if ("CIRCULATION".equals(e.getType())) {
-            int echecs = examenDAO.countByCandidatAndTypeAndResultat(e.getCandidatId(), "CIRCULATION", "ECHOUE");
-            if (echecs >= MAX_CIRCULATION)
-                throw new ValidationException("Maximum " + MAX_CIRCULATION + " tentatives de circulation atteint. Le code doit être repassé.");
-        }
-        if ("MANOEUVRES".equals(e.getType())) {
-            int echecs = examenDAO.countByCandidatAndTypeAndResultat(e.getCandidatId(), "MANOEUVRES", "ECHOUE");
-            if (echecs >= MAX_MANOEUVRE)
-                throw new ValidationException("Maximum " + MAX_MANOEUVRE + " tentatives de manœuvres atteint. La circulation doit être repassée.");
-        }
-
         e.setNumeroTentative(tentatives + 1);
         e.setResultat("EN_ATTENTE");
         examenDAO.create(e);
@@ -103,32 +130,45 @@ public class ExamenService {
     }
 
     private void appliquerRegleEchec(Examen e) {
-        if ("CIRCULATION".equals(e.getType()) && e.getNumeroTentative() >= MAX_CIRCULATION) {
-            Candidat c = candidatDAO.findById(e.getCandidatId());
-            if (c != null) {
+        Candidat c = candidatDAO.findById(e.getCandidatId());
+        if (c == null) return;
+
+        if ("CIRCULATION".equals(e.getType())) {
+            int echecs = examenDAO.countByCandidatAndTypeAndResultat(e.getCandidatId(), "CIRCULATION", "ECHOUE");
+            if (echecs >= MAX_CIRCULATION) {
+                c.setCodeObtenu(false);
                 c.setDateValiditeCode(null);
                 c.setStatutFormation("EN_COURS");
                 candidatDAO.update(c);
+                throw new ValidationException("Échec n°" + echecs + " en circulation : le Code est annulé et doit être repassé.");
             }
-            throw new ValidationException("Échec de la " + e.getNumeroTentative() + "ᵉ circulation : le candidat doit repasser le Code.");
         }
-        if ("MANOEUVRES".equals(e.getType()) && e.getNumeroTentative() >= MAX_MANOEUVRE) {
-            Candidat c = candidatDAO.findById(e.getCandidatId());
-            if (c != null && "PRET_EXAMEN".equals(c.getStatutFormation())) {
+        if ("MANOEUVRES".equals(e.getType())) {
+            int echecs = examenDAO.countByCandidatAndTypeAndResultat(e.getCandidatId(), "MANOEUVRES", "ECHOUE");
+            if (echecs >= MAX_MANOEUVRE) {
+                c.setCirculationObtenue(false);
                 c.setStatutFormation("EN_COURS");
                 candidatDAO.update(c);
+                throw new ValidationException("Échec n°" + echecs + " aux manœuvres : la Circulation est annulée et doit être repassée.");
             }
-            throw new ValidationException("Échec de la " + e.getNumeroTentative() + "ᵉ manœuvre : le candidat doit repasser la Circulation.");
         }
     }
 
     private void appliquerReussite(Examen e) {
+        Candidat c = candidatDAO.findById(e.getCandidatId());
+        if (c == null) return;
+
         if ("CODE".equals(e.getType())) {
-            Candidat c = candidatDAO.findById(e.getCandidatId());
-            if (c != null) {
-                c.setDateValiditeCode(LocalDate.now().plusMonths(15));
-                candidatDAO.update(c);
-            }
+            c.setCodeObtenu(true);
+            c.setDateValiditeCode(e.getDateExamen().plusMonths(15));
+            c.setStatutFormation("A1".equals(c.getTypePermis()) ? "TERMINEE" : "EN_COURS");
+        } else if ("CIRCULATION".equals(e.getType())) {
+            c.setCirculationObtenue(true);
+            c.setStatutFormation("EN_COURS");
+        } else if ("MANOEUVRES".equals(e.getType())) {
+            c.setManoeuvresObtenues(true);
+            c.setStatutFormation("TERMINEE");
         }
+        candidatDAO.update(c);
     }
 }

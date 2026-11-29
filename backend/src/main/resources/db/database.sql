@@ -52,6 +52,10 @@ CREATE TABLE candidat (
                           heures_code_restantes   INT NOT NULL DEFAULT 0,
                           heures_conduite_restantes INT NOT NULL DEFAULT 0,
                           dossier_complet         BOOLEAN NOT NULL DEFAULT FALSE,
+                          -- ✅ Nouveaux indicateurs de réussite aux examens
+                          code_obtenu             BOOLEAN NOT NULL DEFAULT FALSE,
+                          circulation_obtenue     BOOLEAN NOT NULL DEFAULT FALSE,
+                          manoeuvres_obtenues     BOOLEAN NOT NULL DEFAULT FALSE,
                           created_at              DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
                           updated_at              DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 
@@ -95,8 +99,11 @@ CREATE TABLE seance (
                         CONSTRAINT fk_seance_candidat FOREIGN KEY (candidat_id) REFERENCES candidat(id) ON DELETE CASCADE,
                         CONSTRAINT fk_seance_moniteur FOREIGN KEY (moniteur_id) REFERENCES moniteur(id) ON DELETE CASCADE,
                         CONSTRAINT fk_seance_vehicule FOREIGN KEY (vehicule_id) REFERENCES vehicule(id) ON DELETE SET NULL,
-                        CONSTRAINT chk_seance_duree CHECK (duree > 0),
-                        CONSTRAINT chk_seance_vehicule_code CHECK (type_seance = 'CONDUITE' OR vehicule_id IS NULL)
+                        CONSTRAINT chk_seance_duree CHECK (duree > 0)
+                        -- ✅ Contrainte chk_seance_vehicule_code SUPPRIMÉE :
+                        --    conflit MySQL 3823 entre CHECK sur vehicule_id et ON DELETE SET NULL.
+                        --    La règle "CODE => vehicule_id NULL" est garantie côté applicatif
+                        --    (SeanceService.create force s.setVehiculeId(null) si typeSeance = "CODE").
 );
 
 CREATE TABLE examen (

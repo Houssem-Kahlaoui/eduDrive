@@ -140,6 +140,7 @@ input[type="checkbox"] {
 .ev.ok { background: #1f9d6322; color: var(--ok); }
 .ev.ko { background: #d6334a22; color: var(--ko); }
 .ev.wa { background: #d98a1422; color: var(--wa); }
+.ev.done { background: #8b5cf626; color: #a78bfa; border-color: #8b5cf655; }
 
 /* ---- MODALE ---- */
 .mb {
@@ -241,4 +242,3 @@ input[type="checkbox"] {
   color: var(--pri);
   font-weight: 800;
 }
-

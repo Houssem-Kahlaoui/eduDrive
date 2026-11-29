@@ -1,5 +1,6 @@
 package tn.enicarthage.eduDrive.controller;
 
+import tn.enicarthage.eduDrive.dao.ExamenDAO;
 import tn.enicarthage.eduDrive.dao.ForfaitDAO;
 import tn.enicarthage.eduDrive.dto.CandidatRequest;
 import tn.enicarthage.eduDrive.dto.CandidatResponse;
@@ -16,6 +17,7 @@ import java.util.List;
 public class CandidatController {
     private final CandidatService service = new CandidatService();
     private final ForfaitDAO forfaitDAO = new ForfaitDAO();
+    private final ExamenDAO examenDAO = new ExamenDAO(); // ✅ pour vérifier les examens en attente
 
     public List<CandidatResponse> getAll() {
         List<CandidatResponse> responses = new ArrayList<>();
@@ -48,6 +50,7 @@ public class CandidatController {
         if (req.forfaitId != null) {
             Forfait f = forfaitDAO.findById(req.forfaitId);
             if (f != null) {
+                validerCompatibiliteForfaitPermis(req.typePermis, f); // ✅
                 c.setHeuresCodeRestantes(f.getHeuresCode());
                 c.setHeuresConduiteRestantes(f.getHeuresConduite());
                 c.setDateSouscription(LocalDate.now());
@@ -59,30 +62,47 @@ public class CandidatController {
 
     public CandidatResponse update(Long id, CandidatRequest req) {
         Candidat c = service.getCandidatById(id);
-        
-        c.setNom(req.nom);
-        c.setPrenom(req.prenom);
-        c.setEmail(req.email);
-        c.setTelephone(req.telephone);
-        c.setDateNaissance(req.dateNaissance);
-        c.setAdresse(req.adresse);
-        c.setTypePermis(req.typePermis);
-        c.setActif(req.actif);
-                if (req.statutFormation != null) {
+
+        // ✅ Mise à jour partielle : chaque champ n'est écrasé que s'il est fourni
+        if (req.nom != null) c.setNom(req.nom);
+        if (req.prenom != null) c.setPrenom(req.prenom);
+        if (req.email != null) c.setEmail(req.email);
+        if (req.telephone != null) c.setTelephone(req.telephone);
+
+        // ✅ Conserve les valeurs existantes en base si absentes de la modale
+        if (req.dateNaissance != null) c.setDateNaissance(req.dateNaissance);
+        if (req.adresse != null) c.setAdresse(req.adresse);
+        if (req.typePermis != null) c.setTypePermis(req.typePermis);
+
+        // ✅ Changement de statut avec garde-fou sur les examens en attente
+        if (req.statutFormation != null) {
+            if ("PRET_EXAMEN".equals(c.getStatutFormation()) && "EN_COURS".equals(req.statutFormation)) {
+                boolean examenEnAttente = examenDAO.findByCandidatId(id).stream()
+                        .anyMatch(ex -> "EN_ATTENTE".equals(ex.getResultat()));
+                if (examenEnAttente) {
+                    throw new ValidationException("Impossible d'annuler : un examen est déjà planifié (en attente) pour ce candidat.");
+                }
+            }
             c.setStatutFormation(req.statutFormation);
         }
+
         if (req.password != null && !req.password.trim().isEmpty()) {
             c.setMotDePasse(req.password);
         }
-        if (req.forfaitId != null && !req.forfaitId.equals(c.getForfaitId())) {
+
+        // ✅ Gestion du forfait : ne rien faire si absent, sinon vérifier la compatibilité
+        if (req.forfaitId != null) {
             Forfait f = forfaitDAO.findById(req.forfaitId);
             if (f != null) {
-                c.setForfaitId(req.forfaitId);
-                c.setHeuresCodeRestantes(f.getHeuresCode());
-                c.setHeuresConduiteRestantes(f.getHeuresConduite());
-                c.setDateSouscription(LocalDate.now());
+                validerCompatibiliteForfaitPermis(c.getTypePermis(), f); // ✅
+                if (!req.forfaitId.equals(c.getForfaitId())) {
+                    c.setForfaitId(req.forfaitId);
+                    c.setHeuresCodeRestantes(f.getHeuresCode());
+                    c.setHeuresConduiteRestantes(f.getHeuresConduite());
+                    c.setDateSouscription(LocalDate.now());
+                }
             }
-        } else if (req.forfaitId == null && c.getForfaitId() != null) {
+        } else if (c.getForfaitId() != null) {
             c.setForfaitId(null);
             c.setHeuresCodeRestantes(0);
             c.setHeuresConduiteRestantes(0);
@@ -100,6 +120,7 @@ public class CandidatController {
         if (!f.isActif()) throw new ValidationException("Ce forfait n'est plus actif.");
 
         Candidat c = service.getCandidatById(id);
+        validerCompatibiliteForfaitPermis(c.getTypePermis(), f); // ✅
         c.setForfaitId(req.forfaitId);
         c.setHeuresCodeRestantes(f.getHeuresCode());
         c.setHeuresConduiteRestantes(f.getHeuresConduite());
@@ -109,6 +130,13 @@ public class CandidatController {
     }
 
     public void delete(Long id) { service.deleteCandidat(id); }
+
+    // ✅ Méthode utilitaire : interdit un forfait avec conduite pour le permis A1
+    private void validerCompatibiliteForfaitPermis(String typePermis, Forfait f) {
+        if ("A1".equals(typePermis) && (f.getHeuresConduite() > 0 || !"CODE_SEUL".equals(f.getTypeForfait()))) {
+            throw new ValidationException("Un candidat au permis A1 ne peut souscrire qu'à un forfait CODE_SEUL (sans conduite).");
+        }
+    }
 
     private CandidatResponse toResponse(Candidat c) {
         CandidatResponse r = new CandidatResponse();
@@ -125,6 +153,10 @@ public class CandidatController {
         r.heuresCodeRestantes = c.getHeuresCodeRestantes();
         r.heuresConduiteRestantes = c.getHeuresConduiteRestantes();
         r.dossierComplet = c.isDossierComplet();
+        r.typePermis = c.getTypePermis();
+        r.codeObtenu = c.isCodeObtenu();
+        r.circulationObtenue = c.isCirculationObtenue();
+        r.manoeuvresObtenues = c.isManoeuvresObtenues();
         if (c.getForfaitId() != null) {
             Forfait f = forfaitDAO.findById(c.getForfaitId());
             if (f != null) r.forfaitNom = f.getNom();

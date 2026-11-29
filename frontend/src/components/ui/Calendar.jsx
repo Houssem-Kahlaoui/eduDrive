@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { getStatusClass } from '../../utils/status'; 
 
 const MOIS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
 const JOURS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
@@ -50,7 +51,7 @@ export default function Calendar({ seances, onDayClick, onEventClick, role }) {
         {daySeances.map(s => (
           <span 
             key={s.id} 
-            className={`ev ${s.statut === 'CONFIRMEE' ? 'ok' : s.statut === 'ANNULEE' || s.statut === 'REFUSEE' ? 'ko' : ''}`}
+            className={`ev ${getStatusClass(s.statut)}`}
             onClick={(e) => {
               e.stopPropagation();
               onEventClick(s);

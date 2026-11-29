@@ -33,7 +33,6 @@ public class AdminService {
             }
         }
 
-        // On hash le mot de passe seulement s'il a été modifié et qu'il n'est pas vide
         if (a.getMotDePasse() != null
                 && !a.getMotDePasse().isEmpty()
                 && !a.getMotDePasse().equals(existant.getMotDePasse())) {
@@ -44,5 +43,4 @@ public class AdminService {
         dao.update(a);
     }
 
-    // ✅ delete() a été supprimée
 }
