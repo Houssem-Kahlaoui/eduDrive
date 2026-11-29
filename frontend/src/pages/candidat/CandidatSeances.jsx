@@ -37,8 +37,8 @@ export default function CandidatSeances() {
   });
 
   const handleRefuser = () => {
-    const motif = window.prompt("Motif du refus :");
-    if (motif) refuserMutation.mutate({ id: selectedSeance.id, motif });
+    if (!selectedSeance) return;
+    refuserMutation.mutate({ id: selectedSeance.id, motif: 'Annulée' });
   };
 
   if (isLoading) return <div style={{ padding: '20px' }}>Chargement...</div>;
