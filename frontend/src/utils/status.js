@@ -24,8 +24,8 @@ const STATUS_CLASSES = {
   PANNE: 'ko',
   ANNULEE: 'ko',
 
-  // Neutre
-  TERMINEE: '',
+  // ✅ Neutre / Terminée
+  TERMINEE: 'done',
 };
 
 export function getStatusClass(status) {

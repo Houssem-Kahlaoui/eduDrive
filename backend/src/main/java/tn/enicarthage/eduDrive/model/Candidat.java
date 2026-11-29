@@ -15,6 +15,10 @@ public class Candidat extends Utilisateur {
     private int heuresCodeRestantes;
     private int heuresConduiteRestantes;
     private boolean dossierComplet;
+    // ✅ Nouveaux indicateurs de réussite aux examens
+    private boolean codeObtenu;
+    private boolean circulationObtenue;
+    private boolean manoeuvresObtenues;
 
     public Candidat() {
         super();
@@ -39,7 +43,6 @@ public class Candidat extends Utilisateur {
         this.heuresConduiteRestantes = heuresConduiteRestantes;
         this.dossierComplet = dossierComplet;
     }
-
 
     public Long getForfaitId() { return forfaitId; }
     public void setForfaitId(Long forfaitId) { this.forfaitId = forfaitId; }
@@ -73,4 +76,14 @@ public class Candidat extends Utilisateur {
 
     public boolean isDossierComplet() { return dossierComplet; }
     public void setDossierComplet(boolean dossierComplet) { this.dossierComplet = dossierComplet; }
+
+    // ✅ Getters / Setters des indicateurs de réussite aux examens
+    public boolean isCodeObtenu() { return codeObtenu; }
+    public void setCodeObtenu(boolean codeObtenu) { this.codeObtenu = codeObtenu; }
+
+    public boolean isCirculationObtenue() { return circulationObtenue; }
+    public void setCirculationObtenue(boolean circulationObtenue) { this.circulationObtenue = circulationObtenue; }
+
+    public boolean isManoeuvresObtenues() { return manoeuvresObtenues; }
+    public void setManoeuvresObtenues(boolean manoeuvresObtenues) { this.manoeuvresObtenues = manoeuvresObtenues; }
 }

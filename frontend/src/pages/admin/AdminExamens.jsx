@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
-import { toast } from 'sonner'; // ✅ Import de Sonner
+import { toast } from 'sonner';
 import { examenService } from '../../services/examenService';
 import { utilisateurService } from '../../services/utilisateurService'; 
 import Badge from '../../components/ui/Badge';
@@ -13,7 +13,6 @@ export default function AdminExamens() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingExamen, setEditingExamen] = useState(null);
   
-  // ✅ États pour la confirmation
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [examenToDelete, setExamenToDelete] = useState(null);
 
@@ -30,7 +29,29 @@ export default function AdminExamens() {
   });
 
   // --- FORMULAIRE ---
-  const { register, handleSubmit, reset } = useForm();
+  const { register, handleSubmit, reset, watch, setValue } = useForm();
+  const selectedCandidatId = watch('candidatId');
+  const selectedCandidat = candidats.find((c) => Number(c.id) === Number(selectedCandidatId));
+
+  // ✅ Détermine le prochain examen autorisé pour le candidat sélectionné
+  const getExamenAutorise = (c) => {
+    if (!c) return null;
+    const codeValide = c.codeObtenu && c.dateValiditeCode && new Date(c.dateValiditeCode) >= new Date();
+    if (!codeValide) return 'CODE';
+    if (!c.circulationObtenue) return 'CIRCULATION';
+    if (!c.manoeuvresObtenues) return 'MANOEUVRES';
+    return null;
+  };
+
+  const examenAutorise = getExamenAutorise(selectedCandidat);
+
+  // ✅ Pré-sélectionne automatiquement le type autorisé quand le candidat change
+  useEffect(() => {
+    if (editingExamen || !selectedCandidat) return;
+    if (examenAutorise) {
+      setValue('type', examenAutorise);
+    }
+  }, [selectedCandidatId, selectedCandidat, examenAutorise, editingExamen, setValue]);
 
   // --- MUTATIONS ---
   const saveMutation = useMutation({
@@ -40,10 +61,11 @@ export default function AdminExamens() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['examens'] });
+      // ✅ Les réussites/échecs modifient codeObtenu / circulationObtenue / etc.
+      queryClient.invalidateQueries({ queryKey: ['candidats'] });
       setIsModalOpen(false);
       reset();
       
-      // ✅ Remplacement des alertes par des toasts
       if (editingExamen) {
         toast.success('Examen modifié avec succès !');
       } else {
@@ -53,7 +75,7 @@ export default function AdminExamens() {
       setEditingExamen(null);
     },
     onError: (error) => {
-      toast.error(error.response?.data?.erreur || "Erreur lors de l'enregistrement"); // ✅ Toast erreur
+      toast.error(error.response?.data?.erreur || "Erreur lors de l'enregistrement");
     }
   });
 
@@ -62,10 +84,10 @@ export default function AdminExamens() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['examens'] });
       setIsConfirmOpen(false); 
-      toast.success('Examen supprimé avec succès !'); // ✅ Toast succès
+      toast.success('Examen supprimé avec succès !');
     },
     onError: (error) => {
-      toast.error(error.response?.data?.erreur || "Erreur lors de la suppression"); // ✅ Toast erreur
+      toast.error(error.response?.data?.erreur || "Erreur lors de la suppression");
     }
   });
 
@@ -87,7 +109,6 @@ export default function AdminExamens() {
     setIsModalOpen(true);
   };
 
-  // ✅ Fonction modifiée pour ouvrir la modale de confirmation
   const handleDelete = (id) => {
     setExamenToDelete(id);
     setIsConfirmOpen(true);
@@ -168,9 +189,15 @@ export default function AdminExamens() {
             <div>
               <label>Type d'examen</label>
               <select {...register('type', { required: 'Requis' })} disabled={!!editingExamen}>
-                <option value="CODE">Code</option>
-                <option value="CIRCULATION">Circulation</option>
-                <option value="MANOEUVRES">Manœuvres</option>
+                <option value="CODE" disabled={selectedCandidat && examenAutorise !== 'CODE'}>
+                  Code {selectedCandidat?.codeObtenu ? '(Déjà obtenu)' : ''}
+                </option>
+                <option value="CIRCULATION" disabled={selectedCandidat && examenAutorise !== 'CIRCULATION'}>
+                  Circulation {!selectedCandidat?.codeObtenu ? '(Requiert le Code)' : selectedCandidat?.circulationObtenue ? '(Déjà obtenu)' : ''}
+                </option>
+                <option value="MANOEUVRES" disabled={selectedCandidat && examenAutorise !== 'MANOEUVRES'}>
+                  Manœuvres {!selectedCandidat?.circulationObtenue ? '(Requiert la Circulation)' : selectedCandidat?.manoeuvresObtenues ? '(Déjà obtenu)' : ''}
+                </option>
               </select>
             </div>
             
@@ -206,7 +233,6 @@ export default function AdminExamens() {
         </form>
       </Modal>
 
-      {/* ✅ MODALE DE CONFIRMATION */}
       <ConfirmationModal
         isOpen={isConfirmOpen}
         onClose={() => setIsConfirmOpen(false)}

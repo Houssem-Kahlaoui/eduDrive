@@ -43,8 +43,18 @@ public class SeanceService {
         if (s.getTypeSeance() == null || (!s.getTypeSeance().equals("CODE") && !s.getTypeSeance().equals("CONDUITE")))
             throw new ValidationException("Le type de séance doit être CODE ou CONDUITE.");
 
-        if (candidatDAO.findById(s.getCandidatId()) == null)
+        Candidat candidat = candidatDAO.findById(s.getCandidatId());
+        if (candidat == null)
             throw new ResourceNotFoundException("Candidat introuvable : " + s.getCandidatId());
+
+        // ✅ Interdiction séance de conduite pour permis A1
+        if ("A1".equals(candidat.getTypePermis()) && "CONDUITE".equals(s.getTypeSeance())) {
+            throw new ValidationException("Impossible de planifier une séance de conduite pour un candidat au permis A1.");
+        }
+
+        // ✅ Vérification du forfait et du solde d'heures disponibles
+        verifierForfaitEtHeures(candidat, s.getTypeSeance(), null);
+
         if (moniteurDAO.findById(s.getMoniteurId()) == null)
             throw new ResourceNotFoundException("Moniteur introuvable : " + s.getMoniteurId());
 
@@ -72,6 +82,19 @@ public class SeanceService {
 
         if (s.getDateSeance() == null || s.getHeureDebut() == null)
             throw new ValidationException("Date et heure obligatoires.");
+
+        // ✅ Vérifier forfait/heures si la séance n'est pas annulée/refusée
+        if (!"ANNULEE".equals(s.getStatut()) && !"REFUSEE".equals(s.getStatut())) {
+            Candidat candidat = candidatDAO.findById(s.getCandidatId());
+            if (candidat == null) throw new ResourceNotFoundException("Candidat introuvable : " + s.getCandidatId());
+
+            // ✅ Interdiction séance de conduite pour permis A1
+            if ("A1".equals(candidat.getTypePermis()) && "CONDUITE".equals(s.getTypeSeance())) {
+                throw new ValidationException("Impossible de planifier une séance de conduite pour un candidat au permis A1.");
+            }
+
+            verifierForfaitEtHeures(candidat, s.getTypeSeance(), id);
+        }
 
         // 2. Vérification conflit (seulement si date/heure change)
         boolean planningModifie = !s.getDateSeance().equals(existante.getDateSeance()) || !s.getHeureDebut().equals(existante.getHeureDebut());
@@ -126,6 +149,29 @@ public class SeanceService {
         s.setStatut("TERMINEE");
         dao.update(s);
         return s;
+    }
+
+    // ✅ Nouvelle méthode métier : vérifie forfait + heures restantes - séances déjà réservées
+    private void verifierForfaitEtHeures(Candidat candidat, String typeSeance, Long seanceIdExclue) {
+        if (candidat.getForfaitId() == null) {
+            throw new ValidationException("Ce candidat n'a pas encore souscrit à un forfait.");
+        }
+
+        long seancesEnCours = dao.findByCandidatId(candidat.getId()).stream()
+                .filter(existing -> seanceIdExclue == null || !existing.getId().equals(seanceIdExclue))
+                .filter(existing -> typeSeance.equals(existing.getTypeSeance()))
+                .filter(existing -> "PLANIFIEE".equals(existing.getStatut()) || "CONFIRMEE".equals(existing.getStatut()))
+                .count();
+
+        if ("CODE".equals(typeSeance)) {
+            if (candidat.getHeuresCodeRestantes() - seancesEnCours <= 0) {
+                throw new ValidationException("Ce candidat n'a plus d'heures de code disponibles dans son forfait.");
+            }
+        } else if ("CONDUITE".equals(typeSeance)) {
+            if (candidat.getHeuresConduiteRestantes() - seancesEnCours <= 0) {
+                throw new ValidationException("Ce candidat n'a plus d'heures de conduite disponibles dans son forfait.");
+            }
+        }
     }
 
     private void appliquerDecrementation(Seance s) {

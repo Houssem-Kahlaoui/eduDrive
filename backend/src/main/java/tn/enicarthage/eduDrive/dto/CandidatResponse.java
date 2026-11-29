@@ -18,4 +18,10 @@ public class CandidatResponse {
     public int heuresCodeRestantes;
     public int heuresConduiteRestantes;
     public boolean dossierComplet;
+
+    public String typePermis;
+
+    public boolean codeObtenu;
+    public boolean circulationObtenue;
+    public boolean manoeuvresObtenues;
 }

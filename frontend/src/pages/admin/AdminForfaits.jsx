@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
-import { toast } from 'sonner'; // ✅ Import de Sonner
+import { toast } from 'sonner';
 import { forfaitService } from '../../services/forfaitService';
 import Badge from '../../components/ui/Badge';
 import Modal from '../../components/ui/Modal';
@@ -12,7 +12,6 @@ export default function AdminForfaits() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingForfait, setEditingForfait] = useState(null);
   
-  // ✅ États pour la confirmation
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [forfaitToDelete, setForfaitToDelete] = useState(null);
 
@@ -36,10 +35,11 @@ export default function AdminForfaits() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['forfaits'] });
+      // ✅ Recharge immédiatement les candidats pour refléter les nouveaux soldes d'heures
+      queryClient.invalidateQueries({ queryKey: ['candidats'] });
       setIsModalOpen(false);
       reset();
       
-      // ✅ Remplacement des alertes par des toasts
       if (editingForfait) {
         toast.success('Forfait modifié avec succès !');
       } else {
@@ -49,7 +49,7 @@ export default function AdminForfaits() {
       setEditingForfait(null);
     },
     onError: (error) => {
-      toast.error(error.response?.data?.erreur || "Erreur lors de l'enregistrement"); // ✅ Toast erreur
+      toast.error(error.response?.data?.erreur || "Erreur lors de l'enregistrement");
     }
   });
 
@@ -57,11 +57,13 @@ export default function AdminForfaits() {
     mutationFn: (id) => forfaitService.deleteForfait(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['forfaits'] });
+      // ✅ Cohérence : les candidats liés peuvent avoir perdu leur forfait
+      queryClient.invalidateQueries({ queryKey: ['candidats'] });
       setIsConfirmOpen(false); 
-      toast.success('Forfait supprimé avec succès !'); // ✅ Toast succès
+      toast.success('Forfait supprimé avec succès !');
     },
     onError: (error) => {
-      toast.error(error.response?.data?.erreur || "Erreur lors de la suppression"); // ✅ Toast erreur
+      toast.error(error.response?.data?.erreur || "Erreur lors de la suppression");
     }
   });
 
@@ -85,7 +87,6 @@ export default function AdminForfaits() {
     setIsModalOpen(true);
   };
 
-  // ✅ Fonction modifiée pour ouvrir la modale de confirmation
   const handleDelete = (id) => {
     setForfaitToDelete(id);
     setIsConfirmOpen(true);
